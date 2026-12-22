@@ -1,0 +1,574 @@
+ALTARIS 80 EN UNA CIDCO MAILSTATION DET1 DE TELEFÓNICA EQUIPOS
+Firmware original 1.68 en inglés | Instalación sin Loader desde macOS
+=====================================================================
+
+Fecha de la experiencia: 22 de diciembre de 2026
+Sistema instalado: ALTARIS 80, de Carlos de la Fuente / Altaris Software
+Adaptador: Arduino Uno con MS-Link 4 del kit, sin modificaciones
+
+RESULTADO
+
+La MailStation aceptó los 4096 sectores y el paquete final. Después de la
+actualización apareció el logo de ALTARIS 80 y el cursor parpadeando.
+La ejecución del instalador en la Mac duró 14 minutos y 7 segundos.
+
+Se usó el ALTARIS80.BIN original del kit. Lo que cambió fue la manera de
+enviarlo: en lugar de abrir una aplicación llamada Loader, se aprovechó el
+actualizador que ya traía la MailStation. No hubo que abrir la carcasa,
+cambiar de firmware primero ni conseguir una PC con puerto paralelo.
+
+Para repetir la instalación, seguí los pasos 1 a 8. El apartado 9 explica
+el uso posterior. Los anexos documentan las pruebas previas, el protocolo
+y las referencias para quien quiera revisar o incorporar este método.
+
+IMPORTANTE: ESTE MÉTODO BORRA EL FIRMWARE ORIGINAL SIN HACER UN RESPALDO.
+
+Si el Loader funciona en tu máquina, es preferible el procedimiento con
+respaldo del MANUAL.txt. Si necesitás conservar el firmware, los correos,
+la agenda o la configuración original y no tenés una copia, NO avances con
+la grabación. Un corte puede dejar la máquina sin arrancar y obligar a
+reprogramar el chip con un grabador externo.
+
+
+1. IDENTIFICAR LA UNIDAD ANTES DE CAMBIAR NADA
+----------------------------------------------
+
+Características de la unidad utilizada:
+
+  Identificación exterior: Telefónica Equipos, familia CIDCO DET1.
+  Teclado físico y menús originales: en inglés.
+  Puerto de impresora: DB25 hembra en la parte posterior.
+  Firmware original indicado por la máquina: 1.68.
+  Resultado de ROM TEST antes de instalar: C01D (hexadecimal).
+
+El kit se había probado en una Telefónica con firmware 1.03 en español.
+La etiqueta exterior por sí sola no distingue esas versiones. Se puede
+comparar con imagenes/antes_3_etiqueta_telefonica.jpg y con la foto del
+conector en imagenes/antes_2_conector_de_atras.jpg.
+
+Cómo consultar la ROM original (opcional, antes de instalar):
+
+  1. Apagá la MailStation. Mantené apretadas Fn + Shift izquierdo + T.
+  2. Sin soltar las tres teclas, encendela. Soltalas al ver el menú
+     DIAGNOSTIC MAIN MENU. Anotá la versión que muestre.
+  3. Entrá en 3. F/A TESTER y seleccioná solamente ROM TEST.
+  4. Anotá los cuatro dígitos de la suma. Volvé al menú de diagnóstico
+     con Back y salí con Q. Si pregunta si querés borrar datos, elegí
+     la opción de NO borrar.
+
+No uses FLASH TEST, RAM TEST, FAST TEST ni las pruebas automáticas:
+pueden borrar datos. No hace falta entrar al editor hexadecimal.
+
+C01D no es un código de error ni una copia de la ROM. Es una suma de
+control de la memoria de programa original. No encontramos una imagen
+1.68 con esa suma en el catálogo consultado. Este informe describe una
+unidad real; no garantiza compatibilidad con otras revisiones de pantalla,
+teclado, módem o memoria, aunque acepten la orden de actualización.
+
+
+2. QUÉ ARCHIVOS Y MATERIALES HACEN FALTA
+-----------------------------------------
+
+Partí de una copia del kit de ALTARIS 80. Para compartir esta variante
+con alguien que ya tiene el mismo kit, entregale este TXT y estos archivos
+adicionales, respetando la ubicación dentro de la carpeta pc:
+
+  pc/fabrica.py        Instalador alternativo para el firmware de fábrica.
+  pc/test_fabrica.py   Pruebas automáticas sin hardware. No graba la ROM.
+
+El resto se toma del kit. En particular, deben estar:
+
+  ALTARIS80.BIN        Imagen original, en la raíz del kit.
+  pc/altaris_pc.py     Comunicación con el Arduino (clase Enlace).
+  pc/instalador.py     Lectura del binario, tamaño de memoria y suma.
+  pc/bbcbasic.py       Dependencia de altaris_pc.py.
+  MS_Link/MS_Link.ino  Programa que se carga en el Arduino Uno.
+  CABLEADO.png         Referencia gráfica de las conexiones.
+
+No alcanza con copiar fabrica.py solo. No se usan los .BAT de Windows,
+CABLES.BIN ni INSTALAR.BIN para esta instalación inicial. Tampoco se usa
+"python3 pc/altaris_pc.py directo": ese comando omite el respaldo, pero
+sigue necesitando el Loader o el instalador propio de ALTARIS en ejecución.
+
+Materiales empleados: Mac con Apple Silicon, Arduino Uno, cable USB de
+datos tipo B (extremo cuadrado del Uno), adaptador USB-A a USB-C para la
+Mac, conector DB25 macho de un cable de impresora, once conductores, una
+fuente para la MailStation y un multímetro.
+
+
+3. ALIMENTACIÓN: COMPROBAR TENSIÓN Y POLARIDAD
+-----------------------------------------------
+
+La unidad de esta experiencia usa 9 V de corriente continua, con NEGATIVO
+en el centro del conector y POSITIVO en la parte exterior. Verificá las
+marcas de tu equipo. No supongas que una fuente es correcta porque entra
+la ficha. En este caso se descartó una de 14 V con positivo al centro.
+
+Se usó una fuente de 12 V CC / 1 A y un reductor regulable LM2596:
+
+  1. Con la MailStation desconectada, conectar la fuente de 12 V a IN+
+     e IN- del módulo, respetando la polaridad de entrada.
+  2. Medir OUT+ y OUT- en voltios de continua y regular a 9,0 V.
+  3. Desconectar la fuente antes de cablear la ficha. OUT- va al centro
+     y OUT+ al exterior. Aislar las uniones para evitar cortocircuitos.
+  4. Volver a alimentar el módulo y medir en la ficha terminada, todavía
+     fuera de la MailStation: punta negra en el centro y roja en el
+     exterior. El multímetro debe indicar aproximadamente +9,0 V.
+  5. Si el valor o el signo no coinciden, no conectar la ficha al equipo.
+
+Una fuente regulada adecuada de 9 V y la polaridad correcta evita tener
+que armar el reductor. Nunca aplicar los 12 V directamente al equipo.
+
+La fuente externa de la MailStation debe estar conectada durante toda la
+actualización. Si es posible, colocá también pilas en buen estado como
+respaldo de alimentación. No dependas solamente de las pilas.
+
+El Arduino se alimenta por el USB de la Mac. No se usó su entrada DC.
+No conectes 5 V, 3,3 V, VIN ni los 9 V de la fuente al DB25.
+
+
+4. ARMAR Y COMPROBAR EL CABLE
+------------------------------
+
+La conexión es Mac -> USB -> Arduino Uno -> 11 conductores -> MailStation.
+Un adaptador USB a impresora paralelo común no reemplaza al Arduino.
+
+Este dibujo corresponde al DB25 MACHO del cable. Mirá los pines de frente
+con la parte ancha arriba. La fila de 13 contactos es la superior.
+
+    Frente del macho (puntas hacia vos):
+     1  2  3  4  5  6  7  8  9 10 11 12 13
+      14 15 16 17 18 19 20 21 22 23 24 25
+
+    Dorso del mismo macho (lado de soldadura, parte ancha arriba):
+    13 12 11 10  9  8  7  6  5  4  3  2  1
+      25 24 23 22 21 20 19 18 17 16 15 14
+
+Al darlo vuelta se invierte izquierda/derecha. No apliques la vista del
+macho de frente a la hembra de la máquina. Priorizá los números grabados
+en el plástico y confirmalos con el multímetro. Los colores no son norma.
+
+    Arduino Uno       Sentido        DB25 macho
+    -----------       -------        ----------
+    DIGITAL  2           <--         pin  2
+    DIGITAL  3           <--         pin  3
+    DIGITAL  4           <--         pin  4
+    DIGITAL  5           <--         pin  5
+    DIGITAL  6           <--         pin  6
+    DIGITAL  7           -->         pin 10
+    DIGITAL  8           -->         pin 11
+    DIGITAL  9           -->         pin 12
+    DIGITAL 10           -->         pin 13
+    DIGITAL 11           -->         pin 15
+    GND                  ---         pin 25
+
+Las flechas indican el sentido de la señal. En el Uno, D2 significa el
+número 2 de DIGITAL, no un pin analógico. Sirve el GND de DIGITAL o el de
+POWER. En este armado el pin 25 iba a GND a través de una bornera.
+
+Sin conectar: DB25 1, 7, 8, 9, 14 y 16 a 24. En el Uno no se usan DIGITAL
+0, 1, 12 y 13, AREF ni los pines analógicos. El LED integrado del pin 13
+lo maneja MS-Link; no lleva cable al DB25.
+
+El manual del kit recomienda una resistencia de 470 ohm en serie en cada
+una de las diez señales, no en GND. Con resistencias, el multímetro puede
+no pitar en continuidad: medí en ohmios y esperá unos 470 ohm por señal.
+
+Con el cable aislado de ambos equipos y sin alimentación, verificá cada
+trayecto de punta a punta, incluyendo la masa. Comprobá que no haya
+cortos entre conductores o con la carcasa y que las soldaduras no se
+muevan. No uses el multímetro en modo continuidad sobre un equipo prendido.
+
+
+5. PREPARAR EL ARDUINO Y LA MAC
+--------------------------------
+
+5.1. Cargar MS-Link una sola vez
+
+  1. Con el DB25 todavía desconectado, conectar el Uno por USB a la Mac.
+  2. Abrir MS_Link/MS_Link.ino en Arduino IDE. Seleccionar Arduino Uno
+     (paquete Arduino AVR Boards) y su puerto en Herramientas > Puerto.
+  3. Pulsar Subir y esperar a que termine sin errores.
+  4. Abrir Herramientas > Monitor serie, elegir 115200 baudios y enviar
+     una P mayúscula. La respuesta esperada es:
+
+         MSLINK OK 4
+
+  5. Cerrar el Monitor serie antes de usar Python. Si el puerto sigue
+     ocupado, cerrar también el IDE y cualquier otro terminal serie.
+
+En la Mac Apple Silicon de esta prueba, avr-g++ falló con el mensaje
+"bad CPU type in executable". El compilador instalado era para Intel.
+Se solucionó instalando Rosetta 2. Si aparece ese mismo error y macOS
+ofrece Rosetta, se puede instalar siguiendo el diálogo de Apple o con:
+
+    /usr/sbin/softwareupdate --install-rosetta
+
+Después volver a subir el programa. Si ya compila, no hace falta este paso.
+La respuesta a P comprueba el enlace Mac-Arduino, no las once conexiones.
+
+5.2. Preparar Python y localizar el puerto
+
+Se usaron Python 3.9.6 y pyserial 3.5. Abrí Terminal en la carpeta que
+contiene ALTARIS80.BIN y las subcarpetas pc y MS_Link. Por ejemplo, escribí
+"cd " con un espacio, arrastrá la carpeta del kit a Terminal y pulsá Enter.
+
+    python3 --version
+    python3 -m pip install pyserial
+    python3 -m serial.tools.list_ports -v
+
+Si macOS no deja instalar paquetes en el Python del sistema, usá un entorno
+virtual y mantenelo activo en esa misma ventana para los siguientes pasos:
+
+    python3 -m venv .venv
+    source .venv/bin/activate
+    python3 -m pip install pyserial
+
+Otra forma de identificar el puerto del Uno en esta Mac:
+
+    ls /dev/cu.usbmodem*
+
+Se llegó a ver /dev/cu.usbmodem2101 y al grabar se usó /dev/cu.usbmodem1101.
+El nombre puede cambiar al reconectar o cambiar de USB. Identificá el Uno
+y reemplazá /dev/cu.usbmodem1101 en TODOS los ejemplos por tu puerto real.
+No lo desconectes para averiguar el puerto una vez iniciada la grabación.
+
+
+6. COMPROBACIONES PREVIAS: TODAVÍA NO SE BORRA LA ROM
+------------------------------------------------------
+
+6.1. Verificación local, sin abrir el puerto
+
+    python3 -B pc/fabrica.py verificar
+    python3 -B -m unittest discover -s pc -v
+
+Resultados de esta experiencia:
+
+    ALTARIS80.BIN verificado. Imagen: 1048576 bytes, 4096 sectores.
+    Suma ROM esperada: 0774.
+    Verificación local. No se abrió el puerto.
+
+Las 9 pruebas pasaron. Simulan el puerto serie, la transferencia completa,
+una espera durante el borrado, rechazos, reintentos y cancelaciones. No
+prueban el cable ni el chip real. Si el binario no coincide o hay pruebas
+fallidas, detenete. No quites la verificación de la imagen para continuar.
+
+6.2. Consultar al actualizador de fábrica, sin ordenar el borrado
+
+Con la MailStation apagada, conectar el cable revisado y la fuente.
+Con el Arduino ya programado y alimentado por USB, encender la MailStation
+normalmente. Dejarla en el menú principal original. No entrar en Extras,
+Loader, el editor hexadecimal ni el menú de diagnóstico.
+
+    python3 -B pc/fabrica.py probar /dev/cu.usbmodem1101
+
+Esta orden envía a la MailStation únicamente el byte hexadecimal 0A y
+espera que sea la propia máquina la que conteste 06. La prueba inicial
+se hizo desde Python; el comando "probar" reproduce ese intercambio.
+
+    Resultado observado: 0A enviado en 0,353 s; 06 leído en 0,002 s.
+
+En el equipo apareció brevemente la pantalla de actualización de software
+y luego un aviso en inglés de que se revisara la conexión del cable paralelo.
+En ESTA prueba es esperable: el actualizador esperaba más información y
+nos detuvimos a propósito. No se envió la orden de borrado.
+
+Esperá a que termine esa espera y volvé al menú original. Solo después de
+esta prueba sin borrado, si no sale del aviso, podés usar RESET atrás y
+elegir no borrar si lo pregunta. No arranques la instalación desde el aviso.
+
+Si no llega 06, no se ve el actualizador o no se puede volver al menú,
+no sigas. Revisá el puerto, la alimentación, la versión de MS-Link y el
+cable. Recibir 06 demuestra comunicación en ambos sentidos para esa orden;
+no demuestra que todos los bits funcionen ni que la grabación vaya a salir bien.
+
+
+7. INSTALACIÓN REAL: PUNTO DE NO RETORNO
+-----------------------------------------
+
+Antes de confirmar, revisar:
+
+  [ ] Es la unidad correcta y todavía tiene el menú original de fábrica.
+  [ ] El binario pasó "verificar", las pruebas dieron OK y se recibió 06.
+  [ ] La MailStation está en el menú principal, con fuente externa estable.
+  [ ] El DB25 y el USB están firmes y el Monitor serie está cerrado.
+  [ ] La Mac está conectada a la corriente y con la tapa abierta.
+  [ ] Se acepta perder la ROM original y el acceso a los datos anteriores.
+  [ ] Hay tiempo para esperar sin mover ni apagar ninguno de los equipos.
+
+En la Mac se usó caffeinate para evitar la suspensión por inactividad.
+Desde la raíz del kit, ejecutar esta única línea:
+
+    /usr/bin/caffeinate -ims python3 -B -u pc/fabrica.py instalar /dev/cu.usbmodem1101
+
+El programa verifica la imagen, informa el puerto, muestra la suma esperada
+y pide una confirmación. Hasta ese momento se puede cancelar con Enter.
+Para autorizar el borrado, escribir exactamente lo siguiente y pulsar Enter:
+
+    BORRAR SIN RESPALDO
+
+Es la ÚLTIMA confirmación. El programa abre el puerto, inicia una sesión
+nueva y, si recibe 06, sigue con el borrado sin otra pausa. No hay que
+abrir Loader ni escribir 2, SI o ninguna otra cosa. No cerrar Terminal,
+no pulsar Ctrl+C, no reiniciar, no cerrar la tapa y no soltar los cables.
+
+Primero aparece "Borrando la memoria de programa...". Puede pasar un rato
+sin porcentaje. Después se informa el número de sectores aceptados, cada
+32 sectores. El instalador espera una confirmación de la ROM por sector.
+
+En la instalación real se observaron, entre otros, estos avances:
+
+     11%   480/4096
+     49%  2016/4096
+     87%  3584/4096
+    100%  4096/4096
+
+No alcanza con ver 100%: todavía falta aceptar el paquete de fin. Esperar
+el mensaje "Transferencia aceptada", la salida del programa y el arranque
+de la MailStation. La duración de 14 min 7 s es una referencia, no un
+plazo máximo. No interrumpir la sesión porque tarde más.
+
+SI ALGO FALLA DESPUÉS DE CONFIRMAR:
+
+  - No apagar, resetear ni desconectar. Aunque falle la transferencia,
+    el actualizador puede seguir ejecutándose en RAM. Si la ROM quedó
+    incompleta y se corta la energía, puede no volver a arrancar.
+  - Anotar el mensaje exacto, el sector y el estado de la pantalla.
+    No interpretar aquí el error de cable como algo normal.
+  - No repetir el comando a ciegas. La opción 2 del instalador habitual
+    y Fn + Back no son métodos de recuperación garantizados para esta
+    etapa. No se implementó una reanudación desde un sector arbitrario.
+  - Si ya no arranca, puede hacer falta un programador externo. En esta
+    experiencia no se probó la recuperación de una grabación fallida.
+
+
+8. CÓMO COMPROBAR EL RESULTADO
+-------------------------------
+
+La suma calculada en la Mac para la imagen nueva completa fue 0774.
+Si el actualizador muestra la suma en pantalla, comparala en ese momento:
+puede durar apenas unos segundos. No confundirla con C01D, que corresponde
+al firmware anterior. Una diferencia debe investigarse; no volver a grabar
+automáticamente.
+
+En este caso el proceso terminó con código de salida 0, la MailStation
+aceptó los 4096 sectores y el fin de transferencia, y se vio el logo de
+ALTARIS 80 con el cursor parpadeando. No se registró la suma final mostrada
+por el equipo ni se releyó el chip byte por byte. La evidencia de arranque
+es real; 0774 es el valor esperado, no una lectura confirmada del chip.
+
+El primer arranque prepara el disco interno de ALTARIS. Dejarlo terminar.
+Cuando aparezca el indicador > de BASIC, estas son comprobaciones útiles:
+
+    PRINT 2+2       Debe mostrar 4.
+    *CAT            Lista los discos y archivos.
+    *MENU           Abre el menú de juegos y utilidades.
+    *AYUDA          Muestra los comandos del sistema.
+
+Escribí solo el comando de la izquierda y pulsá Enter. También se puede
+usar Main Menu para el menú y Back para volver. El teclado de esta unidad
+tiene leyendas en inglés y se usó el sistema original del kit en español:
+no se hizo una adaptación del mapa de teclas ni se verificó cada símbolo.
+
+
+9. DESPUÉS DE INSTALAR
+-----------------------
+
+La máquina ya no depende de la Mac ni del Arduino para arrancar. Una vez
+terminada la instalación y confirmado el arranque, podés apagarla con
+*APAGAR o Power y retirar el adaptador. Al volver a encenderla, arranca
+ALTARIS. RESET atrás reinicia el sistema, no restaura el firmware anterior.
+
+Guardá lo que quieras conservar antes de apagar o reiniciar. La flash no
+necesita alimentación para retener ALTARIS ni los archivos ya guardados.
+No cortes la energía mientras se esté escribiendo un archivo. Ejemplo de
+prueba en BASIC, usando un nombre de archivo que no exista:
+
+    10 PRINT 123
+    SAVE "PRUEBA"
+    *APAGAR
+
+Volvé a encender y, cuando aparezca el indicador de BASIC, escribí:
+
+    LOAD "PRUEBA"
+    RUN
+
+Debería imprimir 123. Es una prueba sugerida para el lector, no parte de
+la verificación de la ROM realizada durante el flasheo.
+
+Conservá el Arduino con MS-Link 4 y el cable. Para pasar un programa de
+la Mac a ALTARIS, por ejemplo un archivo propio llamado HOLA.bas:
+
+    Mac:          python3 pc/altaris_pc.py enviar HOLA.bas /dev/cu.usbmodem1101
+    MailStation:  *RECIBIR HOLA
+    MailStation:  CHAIN "HOLA"
+
+En sentido inverso, para copiar PRUEBA a la Mac:
+
+    Mac:          python3 pc/altaris_pc.py recibir PRUEBA /dev/cu.usbmodem1101
+    MailStation:  *ENVIAR PRUEBA
+
+En ambos casos iniciá primero el comando de la Mac. La herramienta de
+Python guarda el archivo recibido en la carpeta desde donde se ejecutó;
+usá una carpeta o nombre que no sobrescriba un archivo importante.
+
+Para futuras actualizaciones NO volver a usar fabrica.py: el actualizador
+de fábrica fue reemplazado junto con el firmware original. Seguí el paso 8
+del MANUAL.txt. Ya en ALTARIS se usa *ACTUALIZAR y se confirma con S.
+Cuando la pantalla diga "ALTARIS 80 - INSTALADOR", desde la Mac se puede
+usar el instalador normal con respaldo:
+
+    python3 pc/altaris_pc.py instalar /dev/cu.usbmodem1101
+
+En ese caso, y solo con esa pantalla, escribir 2 y Enter en la primera
+pregunta. Un respaldo tomado después de esta instalación es de ALTARIS
+y de sus datos actuales. No recupera la ROM 1.68 que se reemplazó.
+
+
+ANEXO A. QUÉ SE PROBÓ ANTES Y POR QUÉ SE CAMBIÓ DE MÉTODO
+---------------------------------------------------------
+
+Registro para el autor del kit. NO hace falta repetir estas modificaciones.
+
+El procedimiento original usaba el editor hexadecimal para grabar en la
+flash de datos un Loader de 97 bytes y registrarlo como aplicación. En esta
+unidad funcionaron Fn + Shift + T al encender y Shift + F5 (quinta tecla
+gris bajo la pantalla, la de más a la derecha). Para habilitar escritura
+se usó G, 710304, X invisible y Enter. G lleva a una dirección, S entra
+en edición y otra S guarda. Se siguieron las filas del paso 1 del manual.
+
+El nombre Loader apareció en la segunda página de Extras. Al pulsar Enter
+quedaba el icono quieto. Las flechas dejaban de responder, pero Main Menu
+permitía salir y también respondían Power y Get E-mail. Back no sacaba de
+esa pantalla. Que aparezca el nombre prueba que se leyó el título, no que
+la CPU haya ejecutado el código de la aplicación.
+
+La prueba normal "python3 pc/altaris_pc.py cables" detectaba el Arduino
+pero fallaba con "Se corto el envio en el byte 0 (respuesta b'')". El LED
+L del Uno quedaba prendido durante la espera. Se revisaron los 11 cables
+de punta a punta y no se encontraron cortos entre pines vecinos.
+
+Al ampliar a 30 s la espera del diagnóstico, cada bloque de 32 bytes tardó
+aproximadamente 12 a 21 s en recibir K. El plazo habitual era de 8 s.
+La transferencia llegó al 100%, pero nunca apareció la pantalla de prueba
+de CABLES.BIN y los cinco pares dieron MAL. Sin el programa de eco corriendo
+en la MailStation, ese resultado no demuestra que fallen los cinco pares.
+
+Control con el envío de un solo byte, midiendo hasta la K del Arduino:
+
+    Menú original, sin Loader:       0,348 s
+    Loader seleccionado, ID 17:      0,353 s
+    Loader seleccionado, ID 18:      0,350 s
+
+Esos tiempos son compatibles con el sondeo del puerto que hace el firmware
+en segundo plano, unas décimas de segundo por byte. La K confirma que el
+Arduino completó el intercambio de señales; no confirma qué programa
+recibió el byte ni qué hizo con él. Aumentar el plazo no resolvió el problema.
+
+Se revisaron en pantalla las direcciones 000000 y 020000 de la flash de
+datos. El número de aplicación era el décimo byte de la fila 020000, es
+decir, 020009. Se probaron los valores hexadecimales 17, 18, 19, 16 y 1A.
+No eran cinco Loaders distintos: se modificó el ID de la misma entrada.
+
+Para separar el arranque de la aplicación del funcionamiento del cable se
+hizo además una prueba local. Se cambió el salto inicial C3 3B 40 por
+C3 70 40 y se grabó F3 3E B4 D3 02 18 FE en 000070. Si se ejecutaba, se
+esperaba encender el LED de correo nuevo de la MailStation y quedar en un
+bucle. No se encendió ese LED y Main Menu siguió respondiendo.
+
+La hipótesis más consistente es que esta unidad no llegó a ejecutar el
+código de entrada del Loader como se esperaba. No se determinó la causa
+exacta ni se demostró que sea imposible usarlo con todo firmware 1.68.
+
+No se revirtieron esos cambios antes de grabar ALTARIS. El actualizador
+de fábrica se activa por el puerto desde el menú original y no usa el
+directorio de Extras. Por eso, en una unidad sin modificar, se puede
+omitir por completo la edición hexadecimal. La actualización reemplaza
+la flash de programa; no implica un borrado físico completo de la flash
+de datos. ALTARIS la organiza como disco propio y no ejecuta ese Loader.
+
+
+ANEXO B. DETALLES DE LA IMPLEMENTACIÓN PARA EL AUTOR
+-----------------------------------------------------
+
+La sección 12 de MANUAL.txt se redactó antes de la grabación real. Este
+informe agrega el resultado posterior en el equipo 1.68 con ROM TEST C01D.
+
+No se modificaron el código de ALTARIS, el binario del kit, el sketch del
+Arduino ni el instalador habitual. Se agregó una herramienta independiente
+que reutiliza Enlace de pc/altaris_pc.py y funciones de pc/instalador.py.
+
+Imagen utilizada:
+
+    Archivo: ALTARIS80.BIN
+    Tamaño: 245760 bytes (240 KiB, 15 páginas de 16 KiB)
+    SHA-256 del archivo original, antes de completar la imagen:
+    0cfd250f9c3cb4ca130a97bfe61e334b0c74063e86b32f5e0b832be3a80d45c3
+
+fuente/tools/build.py crea una imagen de 1 MiB inicializada a FF y recorta
+el archivo del kit al final de la última página utilizada. fabrica.py hace
+la operación inversa en RAM: conserva los 245760 bytes al principio y
+agrega 802816 bytes FF al final. No modifica el archivo. El resultado mide
+1048576 bytes. La suma de todos los bytes módulo 65536 es 0774 en hexadecimal.
+La herramienta solo acepta la longitud y el SHA-256 de esta edición.
+Otra compilación requiere revisar la imagen, su suma y las pruebas.
+
+Hay dos niveles de protocolo. Entre Python y MS-Link 4 se usan P para
+identificar el adaptador, W para escribir bloques de hasta 32 bytes y R
+para leer. En el DB25 se intercambian tres grupos de bits por byte, del
+menos al más significativo, con líneas de confirmación en ambos sentidos.
+
+Secuencia utilizada por el actualizador de fábrica (valores en hexadecimal):
+
+  1. Menú original: enviar 0A y exigir 06. Aquí termina "probar".
+  2. Solo en "instalar", con autorización previa: enviar 05 (actualización
+     completa) y exigir 06. No detenerse a preguntar entre 0A y 05.
+  3. Enviar paquete inicial de sector 0000 con datos FF. Esperar 06 por
+     el paquete y otro 06 al terminar el borrado (espera de inicio: 120 s).
+  4. Enviar sectores 0000 a 0FFF, en orden, incluidos los de relleno.
+     Exigir 06 por sector. Solo ante un 15 explícito se vuelve a enviar
+     el mismo sector, con un máximo de tres intentos en total.
+  5. Enviar el paquete final y esperar 06 (espera de inicio: 30 s).
+     Ante una respuesta perdida no se reenvía un comando a ciegas.
+
+Paquete de datos: 263 bytes. Primero 1B, luego FF FF, número de sector de
+16 bits (byte bajo primero), 00 que representa 256 bytes, los 256 bytes de
+datos y un byte de control. La suma del paquete completo módulo 256 es cero.
+
+    Inicial: 1B FF FF 00 00 00 + 256 bytes FF + E7
+    Final:   1B 00 00 FF FF 00 + 256 bytes FF + E7
+
+Estos sectores de transferencia de 256 bytes no son los bloques físicos
+de borrado de 64 KiB de la memoria de programa. El método no consulta el
+identificador del chip, no obtiene respaldo y no verifica por relectura.
+Las pruebas de pc/test_fabrica.py reconstruyen la imagen que habría salido
+por el enlace simulado; no emulan la electrónica ni el firmware 1.68.
+
+
+ANEXO C. FUENTES Y CRÉDITOS
+-----------------------------
+
+Kit ALTARIS 80 de Carlos de la Fuente / Altaris Software:
+    LEEME_PRIMERO.txt, MANUAL.txt, COMO_FUNCIONA.txt, LICENCIAS.txt,
+    CABLEADO.png, MS_Link/MS_Link.ino, pc/altaris_pc.py, pc/instalador.py,
+    fuente/tools/build.py y fuente/src/fs.mac.
+
+Documentación de hardware de Michal Pleban (protocolo de actualización,
+directorio de aplicaciones, diagnóstico, puerto y catálogo de firmware):
+    https://github.com/MichalPleban/mailstation-hardware/blob/main/docs/flash.md
+    https://github.com/MichalPleban/mailstation-hardware/blob/main/docs/parallel.md
+    https://github.com/MichalPleban/mailstation-hardware/blob/main/docs/diagnostics.md
+    https://github.com/MichalPleban/mailstation-hardware/blob/main/docs/firmware.md
+
+Referencia para la secuencia de transferencia y los paquetes inicial y final:
+    https://github.com/MichalPleban/mailstation-mailtransfer
+
+Trabajo de joshua stein y antecedentes del Loader y del adaptador:
+    https://jcs.org/2019/05/03/mailstation
+    https://github.com/jcs/mailstation-tools
+    https://github.com/jcs/mailstation-tools/blob/master/loader.asm
+
+Para comunicar otra experiencia, registrar modelo, versión original, suma
+de ROM previa, revisión de MS-Link, huella del binario, resultado de 0A/06,
+último sector aceptado, suma final si se alcanza a leer y comportamiento
+al arrancar. No hace falta publicar el número de serie ni datos personales.

@@ -365,6 +365,49 @@ El código fuente está en la carpeta "fuente". Cómo armar el sistema,
 cambiarlo o agregarle programas: fuente/COMO_COMPILAR.txt.
 
 
+12. ALTERNATIVA EXPERIMENTAL SIN LOADER (DET1)
+----------------------------------------------
+pc/fabrica.py usa el actualizador del firmware original, no INSTALAR.BIN.
+En la versión 1.68 (ROM TEST C01D) solo se comprobó el inicio de la
+actualización. La transferencia completa se probó con respuestas simuladas.
+Si funciona el Loader, preferí el método del paso 5 con respaldo.
+
+ATENCIÓN: este método borra el firmware original sin hacer una copia.
+No identifica el chip ni permite verificar la grabación leyéndola de vuelta.
+Un fallo puede exigir un programador externo. Al arrancar, ALTARIS prepara
+su disco interno y se pierde el acceso a los datos anteriores.
+
+Desde la raíz del kit, con Python 3.9 y pyserial:
+
+  python3 pc/fabrica.py verificar
+
+Comprueba la imagen de este kit y completa en memoria el espacio hasta
+1 MiB con FF. No abre el puerto ni modifica el binario. Para ejecutar las
+pruebas sin conectar ningún equipo: python3 -B -m unittest discover -s pc -v
+
+Para los siguientes comandos reemplazá PUERTO por el puerto de MS-Link 4.
+Conectá la fuente, el cable paralelo y el Arduino. Cerrá el monitor serie.
+Dejá la MailStation en el menú principal. No abras Loader ni cambies nada
+en el editor hexadecimal.
+
+  python3 pc/fabrica.py probar PUERTO
+
+Prueba opcional: manda solo 0A y espera 06. La pantalla puede mostrar un
+error de cable porque no se continúa la actualización. Volvé al menú
+principal antes de seguir. Esta prueba NO garantiza que se pueda grabar.
+
+  python3 pc/fabrica.py instalar PUERTO
+
+Solo si aceptás perder el original, escribí BORRAR SIN RESPALDO cuando lo
+pida. Es la última confirmación. Mantené la PC despierta y no desconectes
+nada. La ROM debe aceptar los 4096 sectores y el paquete final. Compará
+la suma que muestra la MailStation con 0774 y verificá que arranque ALTARIS.
+
+Si falla durante el borrado o la grabación, NO apagues ni reinicies la
+MailStation. Conservá el error y la pantalla. La opción 2 del instalador
+normal NO sirve para este protocolo. No repitas el comando a ciegas.
+
+
 Créditos: BBC BASIC (Z80) de R. T. Russell (licencia zlib); fuente de
 letras Spleen de Frederic Cambus (licencia BSD); protocolo y adaptador
 basados en las herramientas de joshua stein (licencia ISC). Los textos
